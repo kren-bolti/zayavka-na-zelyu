@@ -1,0 +1,43 @@
+name: Build Godot Web version
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  export-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3 and Web export templates
+        uses: lihop/setup-godot@v3
+        with:
+          version: 4.3-stable
+          export-templates: true
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Export HTML5 build
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+
+      - name: Prepare itch.io upload ZIP
+        run: |
+          cd build/web
+          zip -r ../../zayavka-na-zelyu-web.zip .
+
+      - name: Upload browser build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zayavka-na-zelyu-web
+          path: zayavka-na-zelyu-web.zip
+          if-no-files-found: error
+          retention-days: 30
